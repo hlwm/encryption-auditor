@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NUS | Device Consolidation Tool</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0f1a;--surface:#111827;--surface2:#1a2235;--border:#1f2d45;--border2:#263348;
+  --blue:#38bdf8;--blue-dim:rgba(56,189,248,0.1);--blue-border:rgba(56,189,248,0.25);
+  --green:#22c55e;--green-dim:rgba(34,197,94,0.1);--green-border:rgba(34,197,94,0.25);
+  --red:#ef4444;--red-dim:rgba(239,68,68,0.1);--red-border:rgba(239,68,68,0.25);
+  --amber:#f59e0b;--amber-dim:rgba(245,158,11,0.1);--amber-border:rgba(245,158,11,0.25);
+  --purple:#a78bfa;--purple-dim:rgba(167,139,250,0.1);--purple-border:rgba(167,139,250,0.25);
+  --muted:#4b6080;--text:#e2e8f0;--text-dim:#94a3b8;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px}
+.upload-screen{max-width:820px;margin:0 auto;padding-top:30px}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:32px}
+.brand-icon{width:44px;height:44px;background:var(--blue-dim);border:1px solid var(--blue-border);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.brand-name{font-size:17px;font-weight:700;color:var(--blue)}
+.brand-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.step-label{font-size:11px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.step-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.drop-area{border:2px dashed var(--border2);border-radius:14px;padding:28px;background:var(--surface);cursor:pointer;transition:all 0.2s;text-align:center;margin-bottom:12px}
+.drop-area:hover,.drop-area.drag{border-color:var(--blue);background:var(--blue-dim)}
+.drop-area .da-icon{font-size:30px;margin-bottom:8px}
+.drop-area .da-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px}
+.drop-area .da-sub{font-size:11px;color:var(--muted);line-height:1.6}
+.files-list{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.file-row{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px 14px;font-size:12px}
+.file-row .fr-name{flex:1;color:var(--text);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-row .fr-meta{color:var(--muted);font-size:11px;white-space:nowrap}
+.file-row .fr-sheets{display:flex;gap:4px;flex-shrink:0}
+.stag{font-size:10px;padding:2px 7px;border-radius:5px;font-weight:600}
+.stag-s{background:var(--purple-dim);color:var(--purple);border:1px solid var(--purple-border)}
+.stag-w{background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue-border)}
+.stag-m{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border)}
+.stag-x{background:var(--red-dim);color:var(--red);border:1px solid var(--red-border)}
+.fr-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0 4px}
+.fr-del:hover{color:var(--red)}
+.btn-run{width:100%;padding:14px;background:var(--blue);color:#0a0f1a;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s}
+.btn-run:hover:not(:disabled){background:#7dd3fc}
+.btn-run:disabled{background:var(--border2);color:var(--muted);cursor:not-allowed}
+.dash{max-width:1200px;margin:0 auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+.topbar-left h2{font-size:15px;font-weight:700;color:var(--blue)}
+.topbar-left p{font-size:11px;color:var(--muted);margin-top:3px}
+.topbar-right{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font-size:12px;padding:7px 14px;border-radius:8px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);cursor:pointer;transition:all 0.2s;white-space:nowrap}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.primary{background:var(--blue);color:#0a0f1a;border-color:var(--blue);font-weight:600}
+.btn.primary:hover{background:#7dd3fc;color:#0a0f1a}
+.btn.danger{background:var(--red-dim);color:var(--red);border-color:var(--red-border)}
+.btn.amber{background:var(--amber-dim);color:var(--amber);border-color:var(--amber-border)}
+.nav-tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--surface);padding:5px;border-radius:10px;border:1px solid var(--border);width:fit-content;flex-wrap:wrap}
+.tab{padding:7px 16px;border-radius:7px;border:none;background:none;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;transition:all 0.2s;white-space:nowrap}
+.tab.active{background:var(--surface2);color:var(--text);border:1px solid var(--border2)}
+.tab:hover:not(.active){color:var(--text)}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--kc,var(--blue))}
+.kpi-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;font-weight:600}
+.kpi-val{font-size:32px;font-weight:800;line-height:1;color:var(--kc,var(--blue))}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:5px}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px}
+.chart-card.wide{grid-column:span 2}
+.chart-card h3{font-size:11px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:14px}
+.table-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:20px}
+.table-card h3{font-size:11px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:14px}
+.tbl-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{padding:9px 14px;background:var(--surface2);color:var(--blue);font-weight:600;font-size:10px;text-align:center;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:0.4px;white-space:nowrap;position:sticky;top:0;z-index:2}
+th.left{text-align:left}
+td{padding:9px 14px;border-bottom:1px solid var(--border);text-align:center;vertical-align:middle}
+td.left{text-align:left;font-weight:500}
+tr.total-row td{font-weight:700;background:var(--surface2);color:var(--blue)}
+tr:hover:not(.total-row) td{background:rgba(56,189,248,0.02)}
+tr:last-child td{border-bottom:none}
+.report-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px}
+.report-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.report-top h3{font-size:13px;font-weight:600}
+.tbl-ctrls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search-box{font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--border2);background:var(--bg);color:var(--text);width:220px;outline:none}
+.search-box:focus{border-color:var(--blue)}
+.rec-count{font-size:11px;color:var(--muted);white-space:nowrap}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fpill{font-size:11px;padding:4px 12px;border-radius:20px;border:1px solid var(--border2);background:var(--surface2);color:var(--muted);cursor:pointer;transition:all 0.2s;white-space:nowrap}
+.fpill.active{border-color:var(--blue);background:var(--blue-dim);color:var(--blue)}
+.fpill:hover:not(.active){color:var(--text)}
+.scroll-wrap{max-height:440px;overflow-y:auto;border-radius:10px;border:1px solid var(--border)}
+.scroll-wrap::-webkit-scrollbar{width:4px}
+.scroll-wrap::-webkit-scrollbar-track{background:var(--surface)}
+.scroll-wrap::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.dev-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.dev-tbl th{padding:9px 12px;background:var(--surface2);color:var(--blue);font-weight:600;font-size:10px;text-align:left;position:sticky;top:0;z-index:2;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:0.4px;white-space:nowrap}
+.dev-tbl td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.dev-tbl tr:last-child td{border-bottom:none}
+.dev-tbl tr:hover td{background:rgba(56,189,248,0.02)}
+.badge{font-size:10px;padding:3px 8px;border-radius:20px;font-weight:600;white-space:nowrap}
+.b-win{background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue-border)}
+.b-mac{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border)}
+.b-sccm{background:var(--purple-dim);color:var(--purple);border:1px solid var(--purple-border)}
+.b-enc{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border)}
+.b-noenc{background:var(--red-dim);color:var(--red);border:1px solid var(--red-border)}
+/* Encryption summary */
+.enc-section-title{font-size:11px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.6px;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+.enc-section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.enc-gauge-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.enc-gauge-row{display:flex;align-items:center;gap:12px}
+.enc-gauge-label{font-size:11px;color:var(--text-dim);width:110px;flex-shrink:0;font-weight:500}
+.enc-gauge-outer{flex:1;height:12px;background:var(--border2);border-radius:6px;overflow:hidden;position:relative}
+.enc-gauge-fill{height:100%;border-radius:6px;transition:width 0.6s ease}
+.enc-gauge-pct{font-size:12px;font-weight:700;min-width:38px;text-align:right}
+.enc-gauge-count{font-size:10px;color:var(--muted);min-width:70px;text-align:right}
+.office-enc-row{display:grid;grid-template-columns:200px 1fr 60px 60px 60px;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--border);font-size:12px}
+.office-enc-row:last-child{border-bottom:none}
+.office-enc-row.header{background:var(--surface2);font-size:10px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.4px;border-radius:8px 8px 0 0}
+.oebar{flex:1;height:8px;background:var(--border2);border-radius:4px;overflow:hidden;display:flex}
+.oebar-enc{height:100%;background:var(--green);border-radius:4px 0 0 4px}
+.oebar-noenc{height:100%;background:var(--red)}
+.progress-overlay{position:fixed;inset:0;background:rgba(10,15,26,0.88);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.progress-overlay.hidden{display:none}
+.progress-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:36px 44px;text-align:center;min-width:320px}
+.progress-box h3{font-size:14px;font-weight:600;margin-bottom:6px}
+.progress-box p{font-size:12px;color:var(--muted);margin-bottom:20px}
+.prog-outer{height:6px;background:var(--border2);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:var(--blue);border-radius:3px;transition:width 0.3s}
+.debug-box{background:var(--surface);border:1px solid var(--amber-border);border-radius:10px;padding:14px 16px;margin-bottom:16px;font-size:11px;color:var(--amber);font-family:monospace;line-height:1.8;display:none;white-space:pre-wrap;max-height:300px;overflow-y:auto}
+.debug-box.show{display:block}
+@media(max-width:640px){.charts-row{grid-template-columns:1fr}.chart-card.wide{grid-column:span 1}.kpi-row{grid-template-columns:repeat(2,1fr)}}
+/* Filter bar */
+.filter-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.filter-bar label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;white-space:nowrap}
+.filter-select{font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);outline:none;cursor:pointer;transition:border-color 0.2s}
+.filter-select:focus{border-color:var(--blue)}
+.filter-reset{font-size:11px;padding:5px 12px;border-radius:8px;border:1px solid var(--border2);background:none;color:var(--muted);cursor:pointer;transition:all 0.2s;margin-left:auto}
+.filter-reset:hover{color:var(--red);border-color:var(--red-border)}
+.filter-active-badge{font-size:10px;padding:2px 8px;border-radius:10px;background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue-border);font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="progress-overlay hidden" id="prog-overlay">
+  <div class="progress-box">
+    <h3>Processing files…</h3>
+    <p id="prog-msg">Reading…</p>
+    <div class="prog-outer"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- UPLOAD -->
+<div id="upload-screen" class="upload-screen">
+  <div class="brand">
+    <div class="brand-icon">🖥</div>
+    <div>
+      <div class="brand-name">Device Consolidation Tool</div>
+      <div class="brand-sub">NUS · Merge all office Excel files into one dashboard</div>
+    </div>
+  </div>
+  <div class="step-label">Upload all office Excel files</div>
+  <div class="drop-area" id="drop-area"
+    onclick="document.getElementById('fi').click()"
+    ondragover="onDrag(event)" ondragleave="offDrag()" ondrop="onDrop(event)">
+    <div class="da-icon">📁</div>
+    <div class="da-title">Click or drag & drop Excel files here</div>
+    <div class="da-sub">Each file must have 3 sheets: <strong>SCCM-WinOS</strong>, <strong>Device-WinOS</strong>, <strong>Device-MacOS</strong></div>
+  </div>
+  <input type="file" id="fi" hidden multiple accept=".xlsx,.xls" onchange="addFiles(event)">
+  <div class="files-list" id="files-list"></div>
+  <button class="btn-run" id="btn-run" disabled onclick="runConsolidation()">Add files to begin</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dash" style="display:none">
+<div class="dash">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h2>🖥 Device Consolidation Dashboard</h2>
+      <p id="dash-sub"></p>
+    </div>
+    <div class="topbar-right">
+      <button class="btn" onclick="document.getElementById('fi2').click()">+ Add more files</button>
+      <input type="file" id="fi2" hidden multiple accept=".xlsx,.xls" onchange="addMoreFiles(event)">
+      <button class="btn amber" onclick="toggleDebug()">🔍 Debug counts</button>
+      <button class="btn primary" onclick="exportExcel()">⬇ Export Excel</button>
+      <button class="btn primary" onclick="exportSummaryCSV()">⬇ Export Summary CSV</button>
+      <button class="btn danger" onclick="resetAll()">Reset</button>
+    </div>
+  </div>
+
+  <div class="debug-box" id="debug-box"></div>
+
+  <div class="nav-tabs">
+    <button class="tab active" onclick="switchTab('summary',this)">Summary</button>
+    <button class="tab" onclick="switchTab('sccm',this)" style="color:var(--purple)">SCCM-WinOS</button>
+    <button class="tab" onclick="switchTab('winOS',this)" style="color:var(--blue)">Device-WinOS</button>
+    <button class="tab" onclick="switchTab('macOS',this)" style="color:var(--green)">Device-MacOS</button>
+    <button class="tab" onclick="switchTab('encryption',this)" style="color:var(--green)">🔒 Encryption</button>
+  </div>
+
+  <!-- SUMMARY TAB -->
+  <div id="tab-summary">
+    <div class="kpi-row" id="kpi-row"></div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Records by sheet type</h3>
+        <div style="position:relative;height:220px"><canvas id="chart-donut"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Devices per office (WinOS + MacOS)</h3>
+        <div id="office-wrap" style="position:relative;height:220px"><canvas id="chart-office"></canvas></div>
+      </div>
+    </div>
+    <div class="table-card">
+      <h3>Per-office breakdown</h3>
+      <div class="tbl-wrap"><table id="office-tbl"></table></div>
+    </div>
+  </div>
+
+  <!-- ENCRYPTION TAB -->
+  <div id="tab-encryption" style="display:none">
+
+    <!-- Filter bar -->
+    <div class="filter-bar" id="enc-filter-bar">
+      <label>Ownership:</label>
+      <select class="filter-select" id="enc-f-ownership" onchange="applyEncFilters()">
+        <option value="ALL">All ownership</option>
+      </select>
+      <label style="margin-left:8px">Platform:</label>
+      <select class="filter-select" id="enc-f-platform" onchange="applyEncFilters()">
+        <option value="ALL">All platforms</option>
+      </select>
+      <span id="enc-active-filters"></span>
+      <button class="filter-reset" onclick="resetEncFilters()">✕ Clear filters</button>
+    </div>
+
+    <!-- KPI row -->
+    <div class="kpi-row" id="enc-kpi-row"></div>
+
+    <!-- Charts row 1 -->
+    <div class="charts-row" style="margin-bottom:16px">
+      <div class="chart-card">
+        <h3>Overall encryption — Win + Mac</h3>
+        <div style="position:relative;height:220px"><canvas id="enc-donut-all"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Windows vs Mac encryption rate</h3>
+        <div style="position:relative;height:220px"><canvas id="enc-platform-bar"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Encrypted vs not — by office</h3>
+        <div id="enc-office-wrap" style="position:relative;height:260px"><canvas id="enc-office-bar"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Encryption rate % per office</h3>
+        <div id="enc-rate-wrap" style="position:relative;height:260px"><canvas id="enc-rate-bar"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Per-office gauge card -->
+    <div class="table-card" style="margin-bottom:16px">
+      <div class="enc-section-title">Per-office encryption gauge</div>
+      <div class="enc-gauge-card" id="enc-gauge-card"></div>
+    </div>
+
+    <!-- Detailed table: not encrypted devices -->
+    <div class="report-card" style="border-color:var(--red-border)">
+      <div class="report-top">
+        <h3 style="color:var(--red)">🔓 Not Encrypted devices</h3>
+        <div class="tbl-ctrls">
+          <input class="search-box" id="search-noenc" placeholder="Search NUS-ID, office…" oninput="renderNoEncTable()">
+          <span class="rec-count" id="count-noenc"></span>
+          <button class="btn danger" onclick="exportNoEncCSV()">⬇ Export CSV</button>
+        </div>
+      </div>
+      <div class="pills" id="pills-noenc"></div>
+      <div class="scroll-wrap">
+        <table class="dev-tbl">
+          <thead><tr>
+            <th>NUS-ID</th><th>Office</th><th>Computer Name</th><th>Platform</th>
+            <th>OS</th><th>Ownership</th><th>Encryption Status</th><th>Last Seen</th>
+          </tr></thead>
+          <tbody id="tbody-noenc"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCCM TAB -->
+  <div id="tab-sccm" style="display:none">
+    <div class="report-card">
+      <div class="report-top">
+        <h3 style="color:var(--purple)">SCCM-WinOS — all offices merged</h3>
+        <div class="tbl-ctrls">
+          <input class="search-box" id="search-sccm" placeholder="Search…" oninput="renderTab('sccm')">
+          <span class="rec-count" id="count-sccm"></span>
+          <button class="btn" onclick="exportTabCSV('sccm')">⬇ CSV</button>
+        </div>
+      </div>
+      <div class="pills" id="pills-sccm"></div>
+      <div class="scroll-wrap"><table class="dev-tbl"><thead id="thead-sccm"></thead><tbody id="tbody-sccm"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- WINOS TAB -->
+  <div id="tab-winOS" style="display:none">
+    <div class="filter-bar">
+      <label>Ownership:</label>
+      <select class="filter-select" id="win-f-ownership" onchange="renderTab('winOS')">
+        <option value="ALL">All ownership</option>
+      </select>
+      <label style="margin-left:8px">Platform:</label>
+      <select class="filter-select" id="win-f-platform" onchange="renderTab('winOS')">
+        <option value="ALL">All platforms</option>
+      </select>
+      <button class="filter-reset" onclick="resetTabFilters('winOS')">✕ Clear</button>
+    </div>
+    <div class="report-card">
+      <div class="report-top">
+        <h3 style="color:var(--blue)">Device-WinOS — all offices merged</h3>
+        <div class="tbl-ctrls">
+          <input class="search-box" id="search-winOS" placeholder="Search…" oninput="renderTab('winOS')">
+          <span class="rec-count" id="count-winOS"></span>
+          <button class="btn" onclick="exportTabCSV('winOS')">⬇ CSV</button>
+        </div>
+      </div>
+      <div class="pills" id="pills-winOS"></div>
+      <div class="scroll-wrap"><table class="dev-tbl"><thead id="thead-winOS"></thead><tbody id="tbody-winOS"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- MACOS TAB -->
+  <div id="tab-macOS" style="display:none">
+    <div class="filter-bar">
+      <label>Ownership:</label>
+      <select class="filter-select" id="mac-f-ownership" onchange="renderTab('macOS')">
+        <option value="ALL">All ownership</option>
+      </select>
+      <label style="margin-left:8px">Platform:</label>
+      <select class="filter-select" id="mac-f-platform" onchange="renderTab('macOS')">
+        <option value="ALL">All platforms</option>
+      </select>
+      <button class="filter-reset" onclick="resetTabFilters('macOS')">✕ Clear</button>
+    </div>
+    <div class="report-card">
+      <div class="report-top">
+        <h3 style="color:var(--green)">Device-MacOS — all offices merged</h3>
+        <div class="tbl-ctrls">
+          <input class="search-box" id="search-macOS" placeholder="Search…" oninput="renderTab('macOS')">
+          <span class="rec-count" id="count-macOS"></span>
+          <button class="btn" onclick="exportTabCSV('macOS')">⬇ CSV</button>
+        </div>
+      </div>
+      <div class="pills" id="pills-macOS"></div>
+      <div class="scroll-wrap"><table class="dev-tbl"><thead id="thead-macOS"></thead><tbody id="tbody-macOS"></tbody></table></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ── COLUMN DEFINITIONS ────────────────────────────────────────
+// SCCM headers as they appear in Excel (exact)
+const SCCM_RAW  = ['NUS-ID','COMPUTERNAME','HWSERIALNUMBER','MANUFACTURER','MODEL','OS'];
+const SCCM_NICE = ['NUS-ID','Computer Name','HW Serial Number','Manufacturer','Model','OS'];
+
+// Device-WinOS / Device-MacOS: keep only these (drop RAM, CPU, HDD cols)
+const DEV_KEEP = ['NUS-ID','Computer Name','HW Serial Number','Manufacturer','Model','Platform','OS','Last Seen','Ownership','Device Encryption Status'];
+
+// ── STATE ─────────────────────────────────────────────────────
+let pendingFiles=[], DB={sccm:[],winOS:[],macOS:[]};
+let filters={sccm:'ALL',winOS:'ALL',macOS:'ALL'};
+let tabOwnership={winOS:'ALL',macOS:'ALL'};
+let tabPlatform={winOS:'ALL',macOS:'ALL'};
+let encOwnership='ALL', encPlatform='ALL';
+let charts={}, debugLog=[];
+
+// ── DRAG/DROP & FILE QUEUE ────────────────────────────────────
+function onDrag(e){e.preventDefault();document.getElementById('drop-area').classList.add('drag');}
+function offDrag(){document.getElementById('drop-area').classList.remove('drag');}
+function onDrop(e){e.preventDefault();offDrag();enqueue(Array.from(e.dataTransfer.files));}
+function addFiles(e){enqueue(Array.from(e.target.files));e.target.value='';}
+function addMoreFiles(e){enqueue(Array.from(e.target.files));e.target.value='';}
+
+function enqueue(files){
+  files.forEach(f=>{if(!pendingFiles.find(p=>p.name===f.name)) pendingFiles.push(f);});
+  previewFiles();
+}
+function removeFile(i){pendingFiles.splice(i,1);previewFiles();}
+
+function previewFiles(){
+  if(!pendingFiles.length){document.getElementById('files-list').innerHTML='';updateBtn();return;}
+  let done=0;
+  const previews=pendingFiles.map(()=>[]);
+  pendingFiles.forEach((f,i)=>{
+    const r=new FileReader();
+    r.onload=ev=>{
+      try{const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array',bookSheets:true});previews[i]=wb.SheetNames||[];}catch(e){previews[i]=[];}
+      if(++done===pendingFiles.length){drawFileList(previews);updateBtn();}
+    };
+    r.readAsArrayBuffer(f);
+  });
+}
+
+function drawFileList(previews){
+  document.getElementById('files-list').innerHTML=pendingFiles.map((f,i)=>{
+    const s=previews[i]||[];
+    const hs=s.some(x=>/sccm/i.test(x));
+    const hw=s.some(x=>/winos/i.test(x)&&!/macos/i.test(x));
+    const hm=s.some(x=>/macos/i.test(x));
+    return `<div class="file-row">
+      <span>📊</span>
+      <span class="fr-name">${f.name}</span>
+      <span class="fr-meta">${(f.size/1024).toFixed(0)} KB</span>
+      <div class="fr-sheets">
+        <span class="stag ${hs?'stag-s':'stag-x'}">${hs?'SCCM':'No SCCM'}</span>
+        <span class="stag ${hw?'stag-w':'stag-x'}">${hw?'WinOS':'No WinOS'}</span>
+        <span class="stag ${hm?'stag-m':'stag-x'}">${hm?'MacOS':'No MacOS'}</span>
+      </div>
+      <button class="fr-del" onclick="removeFile(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function updateBtn(){
+  const b=document.getElementById('btn-run');
+  b.disabled=!pendingFiles.length;
+  b.textContent=pendingFiles.length?`Consolidate ${pendingFiles.length} file${pendingFiles.length>1?'s':''}`:'Add files to begin';
+}
+
+// ── SHEET READER ─────────────────────────────────────────────
+// Reads every data row from a sheet, auto-detects header row
+function readSheet(wb, sheetName){
+  const ws=wb.Sheets[sheetName];
+  if(!ws) return {rows:[],headers:[]};
+
+  // Get as array-of-arrays so we can scan for the header row
+  const aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',blankrows:false,raw:false});
+  if(!aoa.length) return {rows:[],headers:[]};
+
+  // Find header row: first row containing NUS-ID or COMPUTERNAME or Computer Name
+  let hi=0;
+  for(let i=0;i<Math.min(aoa.length,10);i++){
+    const r=aoa[i].map(c=>String(c).trim().toLowerCase());
+    if(r.some(c=>c==='nus-id'||c==='computername'||c==='computer name')){hi=i;break;}
+  }
+
+  const headers=aoa[hi].map(c=>String(c).trim());
+  const rows=[];
+  for(let i=hi+1;i<aoa.length;i++){
+    const raw=aoa[i];
+    // Skip fully blank rows
+    if(raw.every(c=>c===null||c===undefined||String(c).trim()==='')) continue;
+    const obj={};
+    headers.forEach((h,j)=>{if(h) obj[h]=String(raw[j]||'').trim();});
+    rows.push(obj);
+  }
+  return {rows,headers};
+}
+
+// Flexible column getter: match ignoring case/spaces/hyphens
+function fg(row, col){
+  const n=s=>s.toLowerCase().replace(/[\s\-_()]/g,'');
+  const nc=n(col);
+  const key=Object.keys(row).find(k=>n(k)===nc);
+  if(!key) return '';
+  const v=row[key];
+  if(v===null||v===undefined) return '';
+  // Excel date serial -> readable date string
+  if(typeof v==='number' && v>40000 && v<60000){
+    try{
+      const d=new Date(Math.round((v-25569)*86400*1000));
+      return d.toISOString().slice(0,19).replace('T',' ');
+    }catch(e){return String(v);}
+  }
+  return String(v).trim();
+}
+
+// ── MAIN CONSOLIDATION ────────────────────────────────────────
+async function runConsolidation(){
+  document.getElementById('prog-overlay').classList.remove('hidden');
+  DB={sccm:[],winOS:[],macOS:[]};
+  debugLog=[];
+  const total=pendingFiles.length;
+
+  for(let i=0;i<total;i++){
+    const f=pendingFiles[i];
+    setP(10+Math.round(i/total*80),`Reading: ${f.name}`);
+    await new Promise(resolve=>{
+      const r=new FileReader();
+      r.onload=ev=>{
+        try{
+          const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array',cellDates:true,dateNF:'yyyy-mm-dd hh:mm:ss'});
+          const officeName=f.name.replace(/\.[^.]+$/,'');
+          const sName=wb.SheetNames.find(s=>/sccm/i.test(s));
+          const wName=wb.SheetNames.find(s=>/device.?winos/i.test(s));
+          const mName=wb.SheetNames.find(s=>/device.?macos/i.test(s));
+
+          debugLog.push(`📁 ${f.name} | Sheets: [${wb.SheetNames.join(', ')}]`);
+
+          // SCCM
+          if(sName){
+            const {rows}=readSheet(wb,sName);
+            debugLog.push(`  SCCM-WinOS (${sName}): ${rows.length} rows read`);
+            rows.forEach(row=>{
+              const norm={};
+              SCCM_RAW.forEach((raw,j)=>{norm[SCCM_NICE[j]]=fg(row,raw);});
+              norm['Platform']='Windows';
+              norm['Sheet']='SCCM-WinOS';
+              norm['Source File']=officeName;
+              DB.sccm.push(norm);
+            });
+          } else debugLog.push(`  SCCM-WinOS: sheet NOT found`);
+
+          // Device-WinOS
+          if(wName){
+            const {rows,headers}=readSheet(wb,wName);
+            debugLog.push(`  Device-WinOS (${wName}): ${rows.length} rows | Headers: [${headers.join(', ')}]`);
+            rows.forEach(row=>{
+              const norm={};
+              DEV_KEEP.forEach(col=>{norm[col]=fg(row,col);});
+              norm['Sheet']='Device-WinOS';
+              norm['Source File']=officeName;
+              DB.winOS.push(norm);
+            });
+          } else debugLog.push(`  Device-WinOS: sheet NOT found`);
+
+          // Device-MacOS
+          if(mName){
+            const {rows,headers}=readSheet(wb,mName);
+            debugLog.push(`  Device-MacOS (${mName}): ${rows.length} rows | Headers: [${headers.join(', ')}]`);
+            rows.forEach(row=>{
+              const norm={};
+              DEV_KEEP.forEach(col=>{norm[col]=fg(row,col);});
+              norm['Sheet']='Device-MacOS';
+              norm['Source File']=officeName;
+              DB.macOS.push(norm);
+            });
+          } else debugLog.push(`  Device-MacOS: sheet NOT found`);
+
+        }catch(err){
+          debugLog.push(`  ❌ ERROR: ${err.message}`);
+          console.error(f.name,err);
+        }
+        resolve();
+      };
+      r.readAsArrayBuffer(f);
+    });
+  }
+
+  debugLog.push(`\n✅ FINAL: SCCM=${DB.sccm.length} | WinOS=${DB.winOS.length} | MacOS=${DB.macOS.length}`);
+
+  setP(95,'Rendering dashboard…');
+  await new Promise(r=>setTimeout(r,60));
+  document.getElementById('prog-overlay').classList.add('hidden');
+  document.getElementById('upload-screen').style.display='none';
+  document.getElementById('dash').style.display='block';
+
+  document.getElementById('dash-sub').textContent=
+    `${pendingFiles.length} office file${pendingFiles.length>1?'s':''} · `+
+    `SCCM: ${DB.sccm.length.toLocaleString()} · WinOS: ${DB.winOS.length.toLocaleString()} · MacOS: ${DB.macOS.length.toLocaleString()}`;
+
+  document.getElementById('debug-box').textContent=debugLog.join('\n');
+
+  populateFilterDropdowns();
+  renderSummary();
+  renderEncryption();
+  renderTab('sccm');
+  renderTab('winOS');
+  renderTab('macOS');
+}
+
+function setP(pct,msg){
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-msg').textContent=msg;
+}
+
+// ── ENCRYPTION HELPERS ──────────────────────────────────────
+function isEncrypted(d){
+  const v=(d['Device Encryption Status']||'').trim().toLowerCase();
+  return v==='encrypted';
+}
+function isNone(d){
+  const v=(d['Device Encryption Status']||'').trim().toLowerCase();
+  return v==='' || v==='none' || v==='not encrypted' || v==='no';
+}
+function allDevices(){ return [...DB.winOS,...DB.macOS]; }
+
+// ── RENDER ENCRYPTION TAB ────────────────────────────────────
+function renderEncryption(){
+  const devs=getEncFiltered();
+  const winDevs=devs.filter(d=>d['Sheet']==='Device-WinOS');
+  const macDevs=devs.filter(d=>d['Sheet']==='Device-MacOS');
+  const enc=devs.filter(isEncrypted).length;
+  const noEnc=devs.length-enc;
+  const encPct=devs.length?Math.round(enc/devs.length*100):0;
+  const winEnc=winDevs.filter(isEncrypted).length;
+  const macEnc=macDevs.filter(isEncrypted).length;
+  const offices=[...new Set(devs.map(d=>d['Source File']))].sort();
+
+  // KPIs
+  document.getElementById('enc-kpi-row').innerHTML=`
+    <div class="kpi" style="--kc:var(--green)">
+      <div class="kpi-label">Encrypted (total)</div>
+      <div class="kpi-val">${enc.toLocaleString()}</div>
+      <div class="kpi-sub">${encPct}% of Win+Mac fleet</div>
+    </div>
+    <div class="kpi" style="--kc:var(--red)">
+      <div class="kpi-label">Not Encrypted</div>
+      <div class="kpi-val">${noEnc.toLocaleString()}</div>
+      <div class="kpi-sub">${100-encPct}% of Win+Mac fleet</div>
+    </div>
+    <div class="kpi" style="--kc:var(--blue)">
+      <div class="kpi-label">Windows encrypted</div>
+      <div class="kpi-val">${winEnc.toLocaleString()}</div>
+      <div class="kpi-sub">${winDevs.length?Math.round(winEnc/winDevs.length*100):0}% of Windows</div>
+    </div>
+    <div class="kpi" style="--kc:var(--green)">
+      <div class="kpi-label">Mac encrypted</div>
+      <div class="kpi-val">${macEnc.toLocaleString()}</div>
+      <div class="kpi-sub">${macDevs.length?Math.round(macEnc/macDevs.length*100):0}% of Mac</div>
+    </div>
+    <div class="kpi" style="--kc:var(--amber)">
+      <div class="kpi-label">Action needed</div>
+      <div class="kpi-val">${noEnc.toLocaleString()}</div>
+      <div class="kpi-sub">devices to encrypt</div>
+    </div>`;
+
+  // Donut: overall
+  mkChart('enc-donut-all','doughnut',{
+    labels:['Encrypted','Not Encrypted / None'],
+    datasets:[{data:[enc,noEnc],backgroundColor:['#22c55e','#ef4444'],borderColor:'#111827',borderWidth:3}]
+  },{plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{size:11},padding:12}}},cutout:'65%'});
+
+  // Bar: Win vs Mac platform comparison
+  const winRate=winDevs.length?Math.round(winEnc/winDevs.length*100):0;
+  const macRate=macDevs.length?Math.round(macEnc/macDevs.length*100):0;
+  mkChart('enc-platform-bar','bar',{
+    labels:['Device-WinOS','Device-MacOS'],
+    datasets:[
+      {label:'Encrypted %',data:[winRate,macRate],backgroundColor:['#38bdf8','#22c55e'],borderRadius:8,barThickness:60}
+    ]
+  },{plugins:{legend:{display:false}},scales:{
+    y:{min:0,max:100,grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#94a3b8',font:{size:11},callback:v=>v+'%'}},
+    x:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:12}}}
+  }});
+
+  // Stacked bar: encrypted vs not by office
+  const oh1=Math.max(260,offices.length*44+60);
+  document.getElementById('enc-office-wrap').style.height=oh1+'px';
+  mkChart('enc-office-bar','bar',{
+    labels:offices,
+    datasets:[
+      {label:'Encrypted',data:offices.map(o=>devs.filter(d=>d['Source File']===o&&isEncrypted(d)).length),backgroundColor:'#22c55e',borderRadius:4},
+      {label:'Not Encrypted',data:offices.map(o=>devs.filter(d=>d['Source File']===o&&!isEncrypted(d)).length),backgroundColor:'#ef4444',borderRadius:4}
+    ]
+  },{indexAxis:'y',plugins:{legend:{position:'top',labels:{color:'#94a3b8',font:{size:11}}}},
+    scales:{
+      x:{stacked:true,grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#94a3b8',font:{size:11}}},
+      y:{stacked:true,grid:{display:false},ticks:{color:'#94a3b8',font:{size:11}}}
+    }});
+
+  // Horizontal bar: encryption rate % per office
+  const oh2=Math.max(260,offices.length*44+60);
+  document.getElementById('enc-rate-wrap').style.height=oh2+'px';
+  const offRates=offices.map(o=>{
+    const od=devs.filter(d=>d['Source File']===o);
+    return od.length?Math.round(od.filter(isEncrypted).length/od.length*100):0;
+  });
+  const rateColors=offRates.map(r=>r>=90?'#22c55e':r>=70?'#f59e0b':'#ef4444');
+  mkChart('enc-rate-bar','bar',{
+    labels:offices,
+    datasets:[{label:'Encryption %',data:offRates,backgroundColor:rateColors,borderRadius:4}]
+  },{indexAxis:'y',plugins:{legend:{display:false}},scales:{
+    x:{min:0,max:100,grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#94a3b8',font:{size:11},callback:v=>v+'%'}},
+    y:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:11}}}
+  }});
+
+  // Per-office gauge bars
+  const gaugeHTML=offices.map(o=>{
+    const od=devs.filter(d=>d['Source File']===o);
+    const oEnc=od.filter(isEncrypted).length;
+    const oNo=od.length-oEnc;
+    const oPct=od.length?Math.round(oEnc/od.length*100):0;
+    const col=oPct>=90?'#22c55e':oPct>=70?'#f59e0b':'#ef4444';
+    return `<div class="enc-gauge-row">
+      <div class="enc-gauge-label" style="font-size:11px">${o}</div>
+      <div class="enc-gauge-outer">
+        <div class="enc-gauge-fill" style="width:${oPct}%;background:${col}"></div>
+      </div>
+      <div class="enc-gauge-pct" style="color:${col}">${oPct}%</div>
+      <div class="enc-gauge-count"><span style="color:#22c55e">${oEnc}</span> / <span style="color:#ef4444">${oNo}</span> not enc.</div>
+    </div>`;
+  }).join('');
+  document.getElementById('enc-gauge-card').innerHTML=gaugeHTML;
+
+  // Not-encrypted table
+  renderNoEncTable();
+}
+
+let noEncFilter='ALL';
+function renderNoEncTable(){
+  const devs=getEncFiltered().filter(d=>!isEncrypted(d));
+  const offices=[...new Set(devs.map(d=>d['Source File']))].sort();
+  const q=(document.getElementById('search-noenc')?.value||'').toLowerCase();
+
+  // Pills
+  const pel=document.getElementById('pills-noenc');
+  if(pel) pel.innerHTML=
+    `<span class="fpill ${noEncFilter==='ALL'?'active':''}" onclick="setNoEncFilter('ALL',this)">All (${devs.length})</span>`+
+    offices.map(o=>{
+      const c=devs.filter(d=>d['Source File']===o).length;
+      return `<span class="fpill ${noEncFilter===o?'active':''}" onclick="setNoEncFilter('${o}',this)">${o} (${c})</span>`;
+    }).join('');
+
+  let rows=noEncFilter==='ALL'?devs:devs.filter(d=>d['Source File']===noEncFilter);
+  if(q) rows=rows.filter(d=>Object.values(d).join(' ').toLowerCase().includes(q));
+
+  document.getElementById('count-noenc').textContent=rows.length.toLocaleString()+' devices';
+  const tbody=document.getElementById('tbody-noenc');
+  if(!tbody) return;
+  if(!rows.length){tbody.innerHTML=`<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--muted)">No unencrypted devices found</td></tr>`;return;}
+  tbody.innerHTML=rows.map(d=>`<tr>
+    <td><strong>${d['NUS-ID']||'—'}</strong></td>
+    <td style="font-size:11px">${d['Source File']||'—'}</td>
+    <td style="font-size:11px;color:var(--text-dim)">${d['Computer Name']||'—'}</td>
+    <td style="font-size:11px">${d['Platform']||'—'}</td>
+    <td style="font-size:11px;color:var(--text-dim)">${d['OS']||'—'}</td>
+    <td style="font-size:11px">${d['Ownership']||'—'}</td>
+    <td><span class="badge b-noenc">${d['Device Encryption Status']||'None'}</span></td>
+    <td style="font-size:11px;color:var(--text-dim)">${d['Last Seen']||'—'}</td>
+  </tr>`).join('');
+}
+function setNoEncFilter(val,el){
+  noEncFilter=val;
+  el.closest('.pills').querySelectorAll('.fpill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderNoEncTable();
+}
+function exportNoEncCSV(){
+  const devs=allDevices().filter(d=>!isEncrypted(d));
+  const cols=['NUS-ID','Source File','Computer Name','Platform','OS','Ownership','Device Encryption Status','Last Seen'];
+  let csv=cols.join(',')+'\n';
+  devs.forEach(d=>{csv+=cols.map(c=>`"${(d[c]||'').replace(/"/g,'""')}"`).join(',')+'\n';});
+  dlCSV(csv,`NUS_NotEncrypted_${yyyymm()}.csv`);
+}
+
+// ── POPULATE FILTER DROPDOWNS ────────────────────────────────
+function populateFilterDropdowns(){
+  const allDev=[...DB.winOS,...DB.macOS];
+  const ownerships=['ALL',...new Set(allDev.map(d=>d['Ownership']).filter(Boolean))].sort((a,b)=>a==='ALL'?-1:b==='ALL'?1:a.localeCompare(b));
+  const platforms=['ALL',...new Set(allDev.map(d=>d['Platform']).filter(Boolean))].sort((a,b)=>a==='ALL'?-1:b==='ALL'?1:a.localeCompare(b));
+
+  function fillSelect(id, vals){
+    const el=document.getElementById(id);
+    if(!el) return;
+    const cur=el.value;
+    el.innerHTML=vals.map(v=>`<option value="${v}">${v==='ALL'?'All ownership / All platform':v}</option>`).join('');
+    if(vals.includes(cur)) el.value=cur;
+  }
+  // Enc tab
+  fillSelect('enc-f-ownership',ownerships.map(v=>v==='ALL'?'ALL':v));
+  fillSelect('enc-f-platform', platforms.map(v=>v==='ALL'?'ALL':v));
+  // Fix labels
+  document.getElementById('enc-f-ownership').options[0].text='All ownership';
+  document.getElementById('enc-f-platform').options[0].text='All platforms';
+  // WinOS tab
+  const winOwn=['ALL',...new Set(DB.winOS.map(d=>d['Ownership']).filter(Boolean))].sort((a,b)=>a==='ALL'?-1:b==='ALL'?1:a.localeCompare(b));
+  const winPlat=['ALL',...new Set(DB.winOS.map(d=>d['Platform']).filter(Boolean))].sort((a,b)=>a==='ALL'?-1:b==='ALL'?1:a.localeCompare(b));
+  fillSelect('win-f-ownership', winOwn);
+  fillSelect('win-f-platform', winPlat);
+  document.getElementById('win-f-ownership').options[0].text='All ownership';
+  document.getElementById('win-f-platform').options[0].text='All platforms';
+  // MacOS tab
+  const macOwn=['ALL',...new Set(DB.macOS.map(d=>d['Ownership']).filter(Boolean))].sort((a,b)=>a==='ALL'?-1:b==='ALL'?1:a.localeCompare(b));
+  const macPlat=['ALL',...new Set(DB.macOS.map(d=>d['Platform']).filter(Boolean))].sort((a,b)=>a==='ALL'?-1:b==='ALL'?1:a.localeCompare(b));
+  fillSelect('mac-f-ownership', macOwn);
+  fillSelect('mac-f-platform', macPlat);
+  document.getElementById('mac-f-ownership').options[0].text='All ownership';
+  document.getElementById('mac-f-platform').options[0].text='All platforms';
+}
+
+function getEncFiltered(){
+  const own=document.getElementById('enc-f-ownership')?.value||'ALL';
+  const plat=document.getElementById('enc-f-platform')?.value||'ALL';
+  return [...DB.winOS,...DB.macOS].filter(d=>
+    (own==='ALL'||d['Ownership']===own)&&
+    (plat==='ALL'||d['Platform']===plat)
+  );
+}
+function applyEncFilters(){
+  const own=document.getElementById('enc-f-ownership')?.value||'ALL';
+  const plat=document.getElementById('enc-f-platform')?.value||'ALL';
+  const badges=[];
+  if(own!=='ALL') badges.push(`<span class="filter-active-badge">${own}</span>`);
+  if(plat!=='ALL') badges.push(`<span class="filter-active-badge">${plat}</span>`);
+  document.getElementById('enc-active-filters').innerHTML=badges.join(' ');
+  renderEncryption();
+}
+function resetEncFilters(){
+  document.getElementById('enc-f-ownership').value='ALL';
+  document.getElementById('enc-f-platform').value='ALL';
+  document.getElementById('enc-active-filters').innerHTML='';
+  renderEncryption();
+}
+function resetTabFilters(key){
+  const prefix=key==='winOS'?'win':'mac';
+  const ow=document.getElementById(prefix+'-f-ownership');
+  const pl=document.getElementById(prefix+'-f-platform');
+  if(ow) ow.value='ALL';
+  if(pl) pl.value='ALL';
+  renderTab(key);
+}
+
+// ── SUMMARY ───────────────────────────────────────────────────
+function renderSummary(){
+  const nS=DB.sccm.length, nW=DB.winOS.length, nM=DB.macOS.length;
+  const offices=[...new Set([...DB.sccm,...DB.winOS,...DB.macOS].map(d=>d['Source File']))].sort();
+
+  document.getElementById('kpi-row').innerHTML=`
+    <div class="kpi" style="--kc:var(--blue)">
+      <div class="kpi-label">Total records</div>
+      <div class="kpi-val">${(nS+nW+nM).toLocaleString()}</div>
+      <div class="kpi-sub">all 3 sheet types</div>
+    </div>
+    <div class="kpi" style="--kc:var(--purple)">
+      <div class="kpi-label">SCCM-WinOS</div>
+      <div class="kpi-val">${nS.toLocaleString()}</div>
+      <div class="kpi-sub">SCCM records</div>
+    </div>
+    <div class="kpi" style="--kc:var(--blue)">
+      <div class="kpi-label">Device-WinOS</div>
+      <div class="kpi-val">${nW.toLocaleString()}</div>
+      <div class="kpi-sub">Windows devices</div>
+    </div>
+    <div class="kpi" style="--kc:var(--green)">
+      <div class="kpi-label">Device-MacOS</div>
+      <div class="kpi-val">${nM.toLocaleString()}</div>
+      <div class="kpi-sub">Mac devices</div>
+    </div>
+    <div class="kpi" style="--kc:var(--amber)">
+      <div class="kpi-label">Offices loaded</div>
+      <div class="kpi-val">${offices.length}</div>
+      <div class="kpi-sub">source files</div>
+    </div>
+    <div class="kpi" style="--kc:var(--green);cursor:pointer" onclick="switchTab('encryption',document.querySelectorAll('.tab')[4])">
+      <div class="kpi-label">Encrypted devices</div>
+      <div class="kpi-val">${[...DB.winOS,...DB.macOS].filter(isEncrypted).length.toLocaleString()}</div>
+      <div class="kpi-sub">${[...DB.winOS,...DB.macOS].length?Math.round([...DB.winOS,...DB.macOS].filter(isEncrypted).length/([...DB.winOS,...DB.macOS].length)*100):0}% — click for details</div>
+    </div>`;
+
+  mkChart('chart-donut','doughnut',{
+    labels:['SCCM-WinOS','Device-WinOS','Device-MacOS'],
+    datasets:[{data:[nS,nW,nM],backgroundColor:['#a78bfa','#38bdf8','#22c55e'],borderColor:'#111827',borderWidth:3}]
+  },{plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{size:11},padding:12}}},cutout:'60%'});
+
+  const oh=Math.max(220,offices.length*40+60);
+  document.getElementById('office-wrap').style.height=oh+'px';
+  mkChart('chart-office','bar',{
+    labels:offices,
+    datasets:[
+      {label:'Device-WinOS',data:offices.map(o=>DB.winOS.filter(d=>d['Source File']===o).length),backgroundColor:'#38bdf8',borderRadius:4},
+      {label:'Device-MacOS',data:offices.map(o=>DB.macOS.filter(d=>d['Source File']===o).length),backgroundColor:'#22c55e',borderRadius:4}
+    ]
+  },{indexAxis:'y',plugins:{legend:{position:'top',labels:{color:'#94a3b8',font:{size:11}}}},
+    scales:{
+      x:{stacked:true,grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#94a3b8',font:{size:11}}},
+      y:{stacked:true,grid:{display:false},ticks:{color:'#94a3b8',font:{size:11}}}
+    }});
+
+  // Office table
+  let html=`<thead><tr>
+    <th class="left">Office / File</th>
+    <th>SCCM-WinOS</th><th>Device-WinOS</th><th>Device-MacOS</th><th>Total (Win+Mac)</th>
+  </tr></thead><tbody>`;
+  let tS=0,tW=0,tM=0;
+  offices.forEach(o=>{
+    const s=DB.sccm.filter(d=>d['Source File']===o).length;
+    const w=DB.winOS.filter(d=>d['Source File']===o).length;
+    const m=DB.macOS.filter(d=>d['Source File']===o).length;
+    tS+=s;tW+=w;tM+=m;
+    html+=`<tr>
+      <td class="left">${o}</td>
+      <td style="color:var(--purple)">${s}</td>
+      <td style="color:var(--blue)">${w}</td>
+      <td style="color:var(--green)">${m}</td>
+      <td><strong>${w+m}</strong></td>
+    </tr>`;
+  });
+  html+=`<tr class="total-row"><td class="left">TOTAL</td><td>${tS}</td><td>${tW}</td><td>${tM}</td><td>${tW+tM}</td></tr></tbody>`;
+  document.getElementById('office-tbl').innerHTML=html;
+}
+
+// ── DEVICE TABS ───────────────────────────────────────────────
+const TAB_COLS={
+  sccm:['NUS-ID','Computer Name','HW Serial Number','Manufacturer','Model','OS','Source File'],
+  winOS:[...DEV_KEEP,'Source File'],
+  macOS:[...DEV_KEEP,'Source File']
+};
+
+function renderTab(key){
+  const allRows=DB[key]||[];
+  const af=filters[key];
+  const q=(document.getElementById('search-'+key)?.value||'').toLowerCase();
+  // Ownership + Platform filters for winOS and macOS tabs
+  const prefix=key==='winOS'?'win':key==='macOS'?'mac':null;
+  const ownF=prefix?(document.getElementById(prefix+'-f-ownership')?.value||'ALL'):'ALL';
+  const platF=prefix?(document.getElementById(prefix+'-f-platform')?.value||'ALL'):'ALL';
+  const offices=[...new Set(allRows.map(d=>d['Source File']))].sort();
+
+  // Pills
+  const pel=document.getElementById('pills-'+key);
+  if(pel) pel.innerHTML=
+    `<span class="fpill ${af==='ALL'?'active':''}" onclick="setFilt('${key}','ALL',this)">All (${allRows.length.toLocaleString()})</span>`+
+    offices.map(o=>{
+      const c=allRows.filter(d=>d['Source File']===o).length;
+      return `<span class="fpill ${af===o?'active':''}" onclick="setFilt('${key}','${o}',this)">${o} (${c})</span>`;
+    }).join('');
+
+  let rows=af==='ALL'?allRows:allRows.filter(d=>d['Source File']===af);
+  if(ownF!=='ALL') rows=rows.filter(d=>d['Ownership']===ownF);
+  if(platF!=='ALL') rows=rows.filter(d=>d['Platform']===platF);
+  if(q) rows=rows.filter(d=>Object.values(d).join(' ').toLowerCase().includes(q));
+
+  const countEl=document.getElementById('count-'+key);
+  if(countEl) countEl.textContent=rows.length.toLocaleString()+' records';
+
+  const cols=TAB_COLS[key];
+  const thead=document.getElementById('thead-'+key);
+  const tbody=document.getElementById('tbody-'+key);
+  if(!thead||!tbody) return;
+  thead.innerHTML=`<tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;
+
+  if(!rows.length){
+    tbody.innerHTML=`<tr><td colspan="${cols.length}" style="text-align:center;padding:32px;color:var(--muted)">No records</td></tr>`;
+    return;
+  }
+  tbody.innerHTML=rows.map(d=>`<tr>${cols.map(c=>{
+    const v=d[c]||'—';
+    if(c==='NUS-ID') return `<td><strong>${v}</strong></td>`;
+    if(c==='HW Serial Number') return `<td style="font-size:11px;color:var(--text-dim)">${v}</td>`;
+    return `<td style="font-size:11px">${v}</td>`;
+  }).join('')}</tr>`).join('');
+}
+
+function setFilt(key,val,el){
+  filters[key]=val;
+  el.closest('.pills').querySelectorAll('.fpill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderTab(key);
+}
+
+// ── TAB SWITCH ────────────────────────────────────────────────
+function switchTab(name,el){
+  ['summary','sccm','winOS','macOS','encryption'].forEach(t=>document.getElementById('tab-'+t).style.display=t===name?'block':'none');
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function toggleDebug(){document.getElementById('debug-box').classList.toggle('show');}
+
+// ── EXPORTS ───────────────────────────────────────────────────
+function exportTabCSV(key){
+  const allRows=DB[key]||[];
+  const af=filters[key];
+  const q=(document.getElementById('search-'+key)?.value||'').toLowerCase();
+  let rows=af==='ALL'?allRows:allRows.filter(d=>d['Source File']===af);
+  if(ownF!=='ALL') rows=rows.filter(d=>d['Ownership']===ownF);
+  if(platF!=='ALL') rows=rows.filter(d=>d['Platform']===platF);
+  if(q) rows=rows.filter(d=>Object.values(d).join(' ').toLowerCase().includes(q));
+  const cols=TAB_COLS[key];
+  let csv=cols.join(',')+'\n';
+  rows.forEach(d=>{csv+=cols.map(c=>`"${(d[c]||'').replace(/"/g,'""')}"`).join(',')+'\n';});
+  dlCSV(csv,`NUS_${key}_${yyyymm()}.csv`);
+}
+
+function exportSummaryCSV(){
+  const offices=[...new Set([...DB.sccm,...DB.winOS,...DB.macOS].map(d=>d['Source File']))].sort();
+  let csv='Office,SCCM-WinOS,Device-WinOS,Device-MacOS,Total (Win+Mac)\n';
+  let tS=0,tW=0,tM=0;
+  offices.forEach(o=>{
+    const s=DB.sccm.filter(d=>d['Source File']===o).length;
+    const w=DB.winOS.filter(d=>d['Source File']===o).length;
+    const m=DB.macOS.filter(d=>d['Source File']===o).length;
+    tS+=s;tW+=w;tM+=m;
+    csv+=`"${o}",${s},${w},${m},${w+m}\n`;
+  });
+  csv+=`"TOTAL",${tS},${tW},${tM},${tW+tM}\n`;
+  dlCSV(csv,`NUS_DeviceSummary_${yyyymm()}.csv`);
+}
+
+function exportExcel(){
+  const wb=XLSX.utils.book_new();
+  const mkWS=(rows,cols)=>XLSX.utils.aoa_to_sheet([cols,...rows.map(d=>cols.map(c=>d[c]||''))]);
+  XLSX.utils.book_append_sheet(wb,mkWS(DB.sccm,TAB_COLS.sccm),'SCCM-WinOS');
+  XLSX.utils.book_append_sheet(wb,mkWS(DB.winOS,TAB_COLS.winOS),'Device-WinOS');
+  XLSX.utils.book_append_sheet(wb,mkWS(DB.macOS,TAB_COLS.macOS),'Device-MacOS');
+  // Summary
+  const offices=[...new Set([...DB.sccm,...DB.winOS,...DB.macOS].map(d=>d['Source File']))].sort();
+  const sumRows=[['Office','SCCM-WinOS','Device-WinOS','Device-MacOS','Total (Win+Mac)']];
+  let tS=0,tW=0,tM=0;
+  offices.forEach(o=>{
+    const s=DB.sccm.filter(d=>d['Source File']===o).length;
+    const w=DB.winOS.filter(d=>d['Source File']===o).length;
+    const m=DB.macOS.filter(d=>d['Source File']===o).length;
+    tS+=s;tW+=w;tM+=m;
+    sumRows.push([o,s,w,m,w+m]);
+  });
+  sumRows.push(['TOTAL',tS,tW,tM,tW+tM]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sumRows),'Summary');
+  XLSX.writeFile(wb,`NUS_Consolidated_${yyyymm()}.xlsx`);
+}
+
+function dlCSV(csv,fname){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=fname;a.click();}
+function yyyymm(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function mkChart(id,type,data,options){
+  if(charts[id]) charts[id].destroy();
+  const el=document.getElementById(id);if(!el)return;
+  charts[id]=new Chart(el,{type,data,options:{responsive:true,maintainAspectRatio:false,...options}});
+}
+function resetAll(){
+  pendingFiles=[];DB={sccm:[],winOS:[],macOS:[]};filters={sccm:'ALL',winOS:'ALL',macOS:'ALL'};
+  Object.values(charts).forEach(c=>c.destroy());charts={};debugLog=[];
+  document.getElementById('files-list').innerHTML='';
+  document.getElementById('dash').style.display='none';
+  document.getElementById('upload-screen').style.display='block';
+  updateBtn();
+}
+</script>
+</body>
+</html>
